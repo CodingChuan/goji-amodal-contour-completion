@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.so
+*.dylib
+*.dll
+.DS_Store
+.venv/
+venv/
+data/
+outputs/
+experiments/results/
+*.npz
+*.npy
+*.csv
