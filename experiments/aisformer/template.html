@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>果实轮廓 · 独立复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#142f3b;font:15px/1.55 system-ui,sans-serif}main{max-width:1360px;margin:auto;padding:18px 3%}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}h1{font-size:22px;margin:0}h2{font-size:17px;margin:0}button,.btn{color:#21424e;background:white;border:1px solid #cddadd;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}button:hover,.btn:hover{border-color:#008579;background:#eefaf7}button:disabled{opacity:.44;cursor:default}.primary,button[aria-pressed=true]{background:#006d63;color:white;border-color:#006d63}.primary:hover{background:#085c55}small,#saved{font-size:13px;color:#506572}progress{display:block;width:100%;height:8px;accent-color:#007a70;margin:16px 0 8px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:16px;margin:16px 0}section,aside,details{background:white;padding:17px;border:1px solid #dae4e6;border-radius:14px}.pics{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0;text-align:center}canvas{width:100%;display:block;border-radius:6px;margin-top:6px;background:#f3f4f6}label{cursor:pointer}input{accent-color:#006d63}.q{margin:12px 0}.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:5px}.opts button{padding:6px 0;font-size:14px}.opts button:nth-child(2)[aria-pressed=true]{background:#984221;border-color:#984221}.opts button:last-child[aria-pressed=true]{background:#66559b;border-color:#66559b}summary{cursor:pointer}#badge{background:#dff3ef;padding:4px 10px;border-radius:6px;color:#00685d}#note{color:#935003;font-weight:600}#idx{width:65px;padding:8px;font:inherit}details{margin:15px 0;padding:10px 16px}#full{width:100%;background:#edf7f6;color:#005c52}#full:hover{background:#d1efec}.large .grid{display:block}.large aside{margin-top:12px}.large .pics{max-width:1100px;margin:10px auto}
+@media(max-width:950px){.grid{grid-template-columns:1fr}section,aside{padding:11px}button,.btn{padding:7px 9px}main{padding:12px}h1{font-size:18px}}
+aside .opts button{font-size:16px;font-weight:600;padding:13px 0}#feedback{color:#006d63;min-height:1.6em}</style>
+<main><header><h1>果实轮廓独立复核　<span id="badge"></span></h1><nav><button id="backup">备份进度</button><label class="btn">恢复进度<input hidden id="file" type=file accept=".csv"></label><button id="export" class=primary>导出答卷</button></nav></header><div class=line style="margin-top:14px"><label><b>评审姓名</b>　<input id="name" required maxlength="48" autocomplete="off" placeholder="请先填写本人姓名" style="font:inherit;padding:9px;border-radius:8px;border:1px solid #79aaa6"></label><small>姓名随进度保存，并写入本人的答卷。</small></div>
+<progress id="bar" max=450></progress><div class=line><b id="progress"></b><span id="saved"></span></div><div id="note" role=status></div>
+<details open id="help"><summary>评审说明 · 请独立完成，每轮结束建议备份</summary>以左图中央的目标果实为准。青线表示预测轮廓，果梗和叶片不属于果体。遮挡处结合可见边缘、走向和两侧形状判断。允许细小像素差异，圆滑程度本身不能决定通过。证据不足时选“无法确定”。同一目标会在不同轮次出现，每次独立判断，不限制通过数量。请勿与另一位评价者讨论。完成后仅交回导出的 CSV。<br><small>进度仅保存在本机当前浏览器中。更换设备、移动页面或使用隐私窗口前请备份。恢复时选择本人的备份文件。</small></details>
+<div class=grid><section><div class=line><h2 id="title"></h2><button id="zoom">放大对照</button></div>
+<div class=pics><div>原图<canvas id="left" width=768 height=768></canvas></div><div id="overlay">轮廓叠加<canvas id="right" width=768 height=768></canvas></div></div>
+<div class=line><label><input id="roi" type=checkbox> 显示目标框</label><label><input id="hide" type=checkbox> 暂时隐藏轮廓</label><small>按住空格查看底图</small></div>
+</section><aside><div class=line><h2>综合判断</h2><button id="clear">清空本题</button></div><h2 style="margin:16px 0">该轮廓是否完整、合理地还原了目标果实的外形？</h2>
+<ol style="padding-left:1.4em;line-height:1.8"><li>完整包含可见果体，包括被叶片分开的部分。</li><li>合理补全遮挡区域，覆盖果体两端。</li><li>轮廓连续平滑，无明显截断、凹陷或突变。</li><li>无明显外扩、邻果或背景干扰。</li></ol>
+<p style="background:#edf5f4;padding:12px;border-radius:8px">四项均满足才通过。明显遗漏部分果体，即使轮廓完全在果实内部，也应选“不通过”。</p>
+<div class="opts" id="questions"></div><p id="feedback" role="status"></p><small>每题只选一次，自动前进。可返回上一题修改。</small><div class=line style="margin-top:14px"><button id="prev">上一题</button><button id="skip">暂跳过</button><button id="next" class=primary>下一题</button></div></aside></div>
+<nav><div>跳至 <input type=number min=1 max=450 id="idx"> <button id="go">前往</button></div><button id="missing">定位首个未完成项</button></nav></main>
+<script>
+'use strict';
+const ver='__VER__', [photos,tasks]=__PACK__, $=id=>document.getElementById(id), N=tasks.length, key='goji-'+ver, opts=['通过','不通过','无法确定'];
+let i=0, ans=tasks.map(()=> '-'), ready=false, space=false, picture,serial=0;
+const valid=a=>Array.isArray(a)&&a.length===N&&a.every(v=>typeof v==='string'&&/^[012-]$/.test(v)),done=v=>!v.includes('-');
+const person=()=>$('name').value.trim(),validName=x=>!!x&&x.length<=48&&!/^[=+@-]|[,"\r\n\t]/.test(x),named=()=>validName(person());
+$('name').oninput=()=>{save();update()};
+try{let v=JSON.parse(localStorage.getItem(key));if(v&&valid(v.ans)&&tasks[v.i]){i=v.i;ans=v.ans;$('name').value=v.person||""}}catch{}
+$('badge').textContent='评审 '+ver[0];
+function save(){try{localStorage.setItem(key,JSON.stringify({i,ans,person:person()}));$('saved').textContent='已自动保存到本机'}catch{$('saved').textContent='本地保存不可用，请定期备份 CSV'}}
+function update(){
+ const count=ans.filter(done).length; $('backup').disabled=!named();
+ $('bar').value=count;$('progress').textContent='已完成 '+count+' / '+N+'　剩余 '+(N-count);
+ $('export').disabled=!named()||count!==N;$('next').disabled=!named()||!ready||!done(ans[i]);$('prev').disabled=!i;
+ $('next').textContent=count===N?'完成并导出':'下一题';$('feedback').textContent=done(ans[i])?'本题已选「'+opts[+ans[i]]+'」':'本题尚未选择';
+ document.querySelectorAll('.opts button').forEach((b,k)=>{b.disabled=!named()||!ready;b.setAttribute('aria-pressed',String(ans[i]===String(k)))});
+ $('note').textContent=!named()?'请先填写评审姓名，避免使用逗号、双引号或公式符号。':count===N?'全部完成，请导出答卷并交回 CSV。':'';
+}
+function set(v){if(!named()||!ready)return;ans[i]=v;save();update()}
+opts.forEach((o,j)=>{const b=document.createElement('button');b.textContent=o;b.onclick=e=>{if(e.detail>1||!named()||!ready)return;set(String(j));let current=serial;if(!ans.every(done)){document.querySelectorAll('.opts button').forEach(x=>x.disabled=true);setTimeout(()=>{if(serial===current&&ans[i]===String(j))show(i+1<N?i+1:ans.findIndex(v=>!done(v)))},240)}};$('questions').append(b)});
+function paint(){if(!ready)return;for(const side of ['left','right']){
+let c=$(side).getContext('2d');c.setTransform(3,0,0,3,0,0);c.drawImage(picture,0,0);
+if(side==='left'&&$('roi').checked){let [l,t,r,b]=photos[tasks[i][1]][1];c.strokeStyle='#ffdd65';c.lineWidth=1;c.strokeRect(l,t,r-l,b-t)}
+if(side==='right'&&!space&&!$('hide').checked){c.translate(.5,.5);c.strokeStyle='#00ffff';c.lineWidth=.93;c.lineJoin='round';c.stroke(new Path2D(tasks[i][2]))}
+}}
+function show(j){if(!Number.isInteger(j)||j<0||j>=N)return;i=j;let seq=++serial;ready=false;space=false;$('hide').checked=false;
+$('title').textContent='第 '+(1+Math.floor(i/90))+' / 5 轮　·　题号 '+(i+1)+' / '+N;$('idx').value=i+1;
+for(let id of ['left','right'])$(id).width=768;
+update();save();let im=new Image();im.onload=()=>{if(seq!==serial)return;picture=im;ready=true;paint();update()};im.onerror=()=>{$('note').textContent='图像加载失败，请重新打开页面'};im.src='data:image/png;base64,'+photos[tasks[i][1]][0]}
+$('roi').onchange=$('hide').onchange=paint;
+$('zoom').onclick=()=>{$('zoom').textContent=document.body.classList.toggle('large')?'恢复大小':'放大对照'};
+$('clear').onclick=()=>set('-');$('prev').onclick=()=>show(i-1);
+$('skip').onclick=()=>show((i+1)%N);$('go').onclick=()=>show(Number($('idx').value)-1);
+$('missing').onclick=()=>show(ans.findIndex(v=>!done(v)));
+$('next').onclick=()=>{if(ans.every(done))return download(true);let j=i+1;if(j===N)j=ans.findIndex(v=>!done(v));show(j)};
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'){e.preventDefault();space=true;paint()}});
+window.onkeyup=e=>{if(e.code==='Space'){space=false;paint()}};window.onblur=()=>{space=false;paint()};
+const header='review,token,decision,reviewer_id';
+function download(final){if(!named()||(final&&!ans.every(done)))return;const s=[header,...tasks.map((t,k)=>[ver,t[0],...Array.from(ans[k],x=>x==='-'?'':opts[+x]),person()].join(','))].join('\r\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv;charset=utf-8'}));a.download=(final?'Answers_':'Backup_')+ver+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('export').onclick=()=>download(true);$('backup').onclick=()=>download(false);
+$('file').onchange=async e=>{try{let lines=(await e.target.files[0].text()).trim().split(/\r?\n/);let hdr=lines.shift(),who=person();if(![header].includes(hdr)||lines.length!==N)throw Error();let a=lines.map((l,k)=>{let [v,t,...s]=l.split(',');if(hdr===header){let x=s.pop();if(!validName(x)||(k&&who!==x)||(person()&&person()!==x))throw Error();who=x}if(v!==ver||t!==tasks[k][0]||s.length!==1||s.some(x=>x&&!opts.includes(x)))throw Error();return s.map(x=>x?opts.indexOf(x):'-').join('')});if(!valid(a))throw Error();if(ans.some(x=>x!=='-')&&!confirm('用备份替换当前本机进度？'))return;$('name').value=who;ans=a;show(Math.max(0,a.findIndex(x=>!done(x))))}catch{alert('请使用本页导出的原始 CSV 文件，核对评审编号。')}finally{e.target.value=''}};
+show(i);
+</script></html>
