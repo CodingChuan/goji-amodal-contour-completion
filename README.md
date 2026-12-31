@@ -18,7 +18,8 @@ Reference implementation and evaluation scripts accompanying the manuscript:
 ├── cpp/
 │   └── exact_chord.cpp          # C++ branch-and-bound longest inscribed segment solver
 ├── experiments/
-│   ├── runners/                 # Gate ablation, baseline comparison, detector training, robustness & timing runners
+│   ├── runners/                 # Gate ablation, baseline comparison (incl. AISFormer prep/eval), detector training, robustness & timing runners
+│   ├── aisformer/               # AISFormer Colab launcher notebook, runtime notes & anonymized blind-review scoring scripts
 │   └── analysis/                # Supporting analysis helpers imported by the runners
 ├── weights/
 │   └── auto_box_detector.pt     # Trained lightweight coordinate-aware box detector (350,373 parameters)
